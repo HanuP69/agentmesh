@@ -93,6 +93,20 @@ class CircuitBreaker:
             self._on_success()
             return result
 
+    async def call_async(self, coro_fn):
+        if not self._can_attempt():
+            raise CircuitOpenError(f"circuit '{self.name}' is OPEN")
+        if self.state == CircuitState.HALF_OPEN:
+            self._half_open_calls += 1
+        try:
+            result = await coro_fn()
+        except Exception:
+            self._on_failure()
+            raise
+        else:
+            self._on_success()
+            return result
+
     def snapshot(self) -> dict:
         return {
             "name": self.name,

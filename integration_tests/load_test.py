@@ -5,25 +5,12 @@ import time
 import uuid
 
 import aiohttp
-import jwt
 
 GATEWAY = "http://127.0.0.1:8000"
-JWT_SECRET = "dev-insecure-secret-change-me"
-
-
-def make_token():
-    payload = {
-        "sub": f"user-{uuid.uuid4()}",
-        "email": f"loadtest-{uuid.uuid4()}@example.com",
-        "iat": int(time.time()),
-        "exp": int(time.time()) + 3600,
-    }
-    return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 
 
 async def one_user(session, results, duration_s, sem):
-    token = make_token()
-    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    headers = {"X-User-Id": f"user-{uuid.uuid4()}", "Content-Type": "application/json"}
     end = time.time() + duration_s
     while time.time() < end:
         qid = uuid.uuid4().hex[:8]
@@ -34,16 +21,16 @@ async def one_user(session, results, duration_s, sem):
                 async with session.post(f"{GATEWAY}/query", headers=headers, json=body, timeout=aiohttp.ClientTimeout(total=20)) as resp:
                     await resp.read()
                     status = resp.status
-        except Exception as e:
+        except Exception:
             status = -1
         dt = time.perf_counter() - t0
         results.append((status, dt))
-        await asyncio.sleep(0.05 + 0.1 * (hash(qid) % 10) / 10)  # jittered 50-150ms think time, like the report
+        await asyncio.sleep(0.05 + 0.1 * (hash(qid) % 10) / 10)
 
 
 async def run_stage(concurrency, duration_s):
     results = []
-    sem = asyncio.Semaphore(concurrency)  # cap actual in-flight sockets so we don't blow local fd limits
+    sem = asyncio.Semaphore(concurrency)
     connector = aiohttp.TCPConnector(limit=0)
     async with aiohttp.ClientSession(connector=connector) as session:
         tasks = [asyncio.create_task(one_user(session, results, duration_s, sem)) for _ in range(concurrency)]
@@ -55,11 +42,13 @@ def summarize(concurrency, results, wall_s):
     lat = sorted(dt for _, dt in results)
     n = len(lat)
     fails = sum(1 for s, _ in results if s != 200)
+
     def pct(p):
         if not lat:
             return None
         idx = min(n - 1, int(p * n))
         return round(lat[idx] * 1000, 1)
+
     return {
         "concurrency": concurrency,
         "completed_reqs": n,

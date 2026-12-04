@@ -48,3 +48,10 @@ models/
 *.pem
 agentmesh_key.pem
 
+# Local agent harness & DBs
+.engine/
+.agents/
+.memory/
+*.db
+
+

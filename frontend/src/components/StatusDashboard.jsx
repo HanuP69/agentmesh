@@ -1,12 +1,11 @@
 import React from "react";
-import Lantern from "./Lantern.jsx";
 
 export default function StatusDashboard({ status }) {
   if (!status) {
     return (
       <div className="card">
         <h3>System Status</h3>
-        <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 13 }}>
+        <span style={{ fontFamily: "monospace", fontSize: 13 }}>
           waiting for the mesh to wake...
         </span>
       </div>
@@ -33,7 +32,9 @@ export default function StatusDashboard({ status }) {
         <h3>Circuit Breakers</h3>
         <div className="lantern-row">
           {Object.values(circuit_states).map((c) => (
-            <Lantern key={c.name} name={c.name} state={c.state} />
+            <span key={c.name} className="tag" data-state={c.state}>
+              {c.name}: {c.state}
+            </span>
           ))}
         </div>
       </div>
@@ -70,7 +71,7 @@ export default function StatusDashboard({ status }) {
       <div className="card">
         <h3>Rate Limiter Rejections</h3>
         {rejectionEntries.length === 0 ? (
-          <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 12, color: "#7a7160" }}>
+          <span style={{ fontFamily: "monospace", fontSize: 12, color: "#7a7160" }}>
             none yet this session
           </span>
         ) : (

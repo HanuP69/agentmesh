@@ -3,9 +3,8 @@ in-memory heap fallback for tests/local dev without Redis."""
 import heapq
 import itertools
 import json
-import time
-from dataclasses import dataclass, field
-from typing import Any, Optional
+from dataclasses import dataclass
+from typing import Optional
 
 MODALITY_COST = {"text": 1.0, "table": 1.3, "image": 2.0}
 

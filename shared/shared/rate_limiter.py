@@ -25,9 +25,11 @@ class TokenBucketRateLimiter:
     """Per-agent-type token buckets. Uses Redis WATCH/MULTI/EXEC if a client
     is supplied, otherwise an in-process dict (identical refill math)."""
 
-    def __init__(self, redis_client=None, configs: Optional[dict] = None, max_retries: int = 5):
+    def __init__(self, redis_client=None, configs: Optional[dict] = None, max_retries: int = 5,
+                 default_config: Optional[BucketConfig] = None):
         self.redis = redis_client
         self.max_retries = max_retries
+        self.default_config = default_config
         self.configs = configs or {
             "text_agent": BucketConfig(capacity=20, refill_rate=5),
             "image_agent": BucketConfig(capacity=8, refill_rate=1.5),
@@ -75,7 +77,9 @@ class TokenBucketRateLimiter:
         return False
 
     def allow(self, agent_type: str, tokens_requested: float = 1) -> bool:
-        cfg = self.configs[agent_type]
+        cfg = self.configs.get(agent_type) or self.default_config
+        if cfg is None:
+            raise KeyError(agent_type)
         if self.redis is not None:
             allowed = self._allow_redis(agent_type, tokens_requested, cfg)
         else:

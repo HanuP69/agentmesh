@@ -1,1 +1,0 @@
-# chat-service app package

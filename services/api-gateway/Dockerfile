@@ -1,7 +1,14 @@
-FROM node:20-alpine
+FROM python:3.12-slim
+
 WORKDIR /app
-COPY services/api-gateway/package*.json ./
-RUN npm install --omit=dev
-COPY services/api-gateway/ .
+
+COPY shared/ /app/shared/
+RUN pip install --no-cache-dir -e /app/shared
+
+COPY services/api-gateway/requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+COPY services/api-gateway/app/ /app/app/
+
 EXPOSE 8000
-CMD ["node", "index.js"]
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

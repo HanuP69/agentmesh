@@ -95,7 +95,6 @@ class RedisBM25Index:
         bm25:{m}:{s}:meta:{docid} — string, JSON metadata
         bm25:{m}:{s}:docs       — set, all doc_ids
     """
-    import json as _json
 
     def __init__(self, redis_client, modality: str, shard: str,
                  k1: float = 1.5, b: float = 0.75):
